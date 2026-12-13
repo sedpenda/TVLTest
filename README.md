@@ -41,7 +41,7 @@ Every pattern in the core is derived directly from the 2,160.0-clock picture hei
 
 ## Pro tips:
 If you are having trouble making a good reading, lower contrast as low as you can and take a picture with manual focus at 1/60 shutter speed. I find this to be helpful.
-What you are looking for here are the final 5, COMPLETE RGB phosphor triads. The moire starts creating a rainbow-like sheen and sometimes gray appearance as the TVL gets out of range. Included is a Horizontal Sweep pattern that shows this well.
+What you are looking for here are the final 5, separated RGB phosphor triads. The moire starts creating a rainbow-like sheen and sometimes gray appearance as the TVL gets out of range. Included is a Horizontal Sweep pattern that shows this well.
 The top and bottom readings of the EIA chart rarely match perfectly. CRT's are analog, they are not perfectly symmetrical or uniform.
 If your CRT is not reading as high as it should, there are many factors that can lead to this. Convergence, geometry, and focus being the biggest factors. MAKE SURE to set IRE to 75 and filter to analog. This will be made default in future builds.
 
