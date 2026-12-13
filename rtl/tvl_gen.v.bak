@@ -1,0 +1,138 @@
+module tvl_gen
+(
+    input  wire       clk,         // 36.000 MHz pixel clock
+    input  wire       reset,
+    input  wire [2:0] pattern_sel, // 0=EIA, 1=240, 2=360, 3=480, 4=720, 5=1440, 6=Sweep
+    input  wire       ire_75,      // 0=255 (100 IRE), 1=191 (75 IRE)
+    output reg        hsync,
+    output reg        vsync,
+    output reg        hblank,
+    output reg        vblank,
+    output reg  [7:0] r,
+    output reg  [7:0] g,
+    output reg  [7:0] b
+);
+
+// 1. Exact 15.734 kHz / 240p Timing @ 36.000 MHz (2288 H x 262 V)
+localparam H_ACTIVE = 12'd1920; // 53.333 us active picture
+localparam H_FP     = 12'd56;   // 1.556 us front porch
+localparam H_SYNC   = 12'd168;  // 4.667 us sync pulse
+localparam H_BP     = 12'd144;  // 4.000 us back porch
+localparam H_TOTAL  = 12'd2288; // 63.556 us total line (15.7343 kHz)
+
+localparam V_ACTIVE = 9'd240;
+localparam V_FP     = 9'd4;
+localparam V_SYNC   = 9'd3;
+localparam V_BP     = 9'd15;
+localparam V_TOTAL  = 9'd262;   // 60.054 Hz vertical
+
+reg [11:0] h_cnt;
+reg  [8:0] v_cnt;
+
+always @(posedge clk) begin
+    if (reset) begin
+        h_cnt <= 12'd0;
+        v_cnt <= 9'd0;
+    end else if (h_cnt == H_TOTAL - 12'd1) begin
+        h_cnt <= 12'd0;
+        if (v_cnt == V_TOTAL - 9'd1)
+            v_cnt <= 9'd0;
+        else
+            v_cnt <= v_cnt + 9'd1;
+    end else begin
+        h_cnt <= h_cnt + 12'd1;
+    end
+end
+
+wire active_h  = (h_cnt < H_ACTIVE);
+wire active_v  = (v_cnt < V_ACTIVE);
+wire active    = active_h & active_v;
+wire hsync_raw = ~((h_cnt >= (H_ACTIVE + H_FP)) && (h_cnt < (H_ACTIVE + H_FP + H_SYNC)));
+wire vsync_raw = ~((v_cnt >= (V_ACTIVE + V_FP)) && (v_cnt < (V_ACTIVE + V_FP + V_SYNC)));
+
+// 2. 1-Bit EIA Chart ROM (1920 x 240 = 460,800 bits)
+(* ram_init_file = "eia_chart.mif" *) reg eia_rom [0:460799];
+reg eia_bit;
+
+wire [18:0] rom_addr = ({10'd0, v_cnt} << 10) + ({10'd0, v_cnt} << 9) +
+                       ({10'd0, v_cnt} << 8)  + ({10'd0, v_cnt} << 7) + {7'd0, h_cnt};
+
+always @(posedge clk) begin
+    eia_bit <= active ? eia_rom[rom_addr] : 1'b0;
+end
+
+// 3. Exact Integer-Clock TVL Bars (1440 clocks per 4:3 picture height)
+reg [2:0] cnt_240;
+reg [1:0] cnt_360;
+reg [1:0] cnt_480;
+reg       bar_240, bar_360, bar_480;
+wire      bar_720  = ~h_cnt[1];
+wire      bar_1440 = ~h_cnt[0];
+
+always @(posedge clk) begin
+    if (!active_h) begin
+        cnt_240 <= 3'd0; bar_240 <= 1'b1;
+        cnt_360 <= 2'd0; bar_360 <= 1'b1;
+        cnt_480 <= 2'd0; bar_480 <= 1'b1;
+    end else begin
+        if (cnt_240 == 3'd5) begin cnt_240 <= 3'd0; bar_240 <= ~bar_240; end
+        else cnt_240 <= cnt_240 + 3'd1;
+
+        if (cnt_360 == 2'd3) begin cnt_360 <= 2'd0; bar_360 <= ~bar_360; end
+        else cnt_360 <= cnt_360 + 2'd1;
+
+        if (cnt_480 == 2'd2) begin cnt_480 <= 2'd0; bar_480 <= ~bar_480; end
+        else cnt_480 <= cnt_480 + 2'd1;
+    end
+end
+
+wire sweep_bar = (v_cnt < 9'd48)  ? bar_240 :
+                 (v_cnt < 9'd96)  ? bar_360 :
+                 (v_cnt < 9'd144) ? bar_480 :
+                 (v_cnt < 9'd192) ? bar_720 : bar_1440;
+
+wire sweep_sep = (v_cnt == 9'd47)  || (v_cnt == 9'd95) ||
+                 (v_cnt == 9'd143) || (v_cnt == 9'd191);
+
+// 4. 1-Clock Pipeline Alignment (Matches M10K ROM Read Latency)
+reg       math_bit_d1, active_d1, active_h_d1, active_v_d1, hsync_d1, vsync_d1;
+wire [7:0] white_lvl = ire_75 ? 8'd191 : 8'd255;
+
+always @(posedge clk) begin
+    case (pattern_sel)
+        3'd1:    math_bit_d1 <= bar_240;
+        3'd2:    math_bit_d1 <= bar_360;
+        3'd3:    math_bit_d1 <= bar_480;
+        3'd4:    math_bit_d1 <= bar_720;
+        3'd5:    math_bit_d1 <= bar_1440;
+        3'd6:    math_bit_d1 <= sweep_sep ? 1'b0 : sweep_bar;
+        default: math_bit_d1 <= 1'b0;
+    endcase
+
+    active_d1   <= active;
+    active_h_d1 <= active_h;
+    active_v_d1 <= active_v;
+    hsync_d1    <= hsync_raw;
+    vsync_d1    <= vsync_raw;
+end
+
+wire pixel_on = (pattern_sel == 3'd0) ? eia_bit : math_bit_d1;
+
+always @(posedge clk) begin
+    hsync  <= hsync_d1;
+    vsync  <= vsync_d1;
+    hblank <= ~active_h_d1;
+    vblank <= ~active_v_d1;
+
+    if (active_d1 && pixel_on) begin
+        r <= white_lvl;
+        g <= white_lvl;
+        b <= white_lvl;
+    end else begin
+        r <= 8'd0;
+        g <= 8'd0;
+        b <= 8'd0;
+    end
+end
+
+endmodule

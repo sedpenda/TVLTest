@@ -1,0 +1,12 @@
+db/
+incremental_db/
+output_files/
+greybox_tmp/
+simulation/
+*.rpt
+*.summary
+*.smsg
+*.pin
+*.jdi
+*.sof
+*.rbf
