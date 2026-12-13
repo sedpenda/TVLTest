@@ -46,7 +46,7 @@ The top and bottom readings of the EIA chart rarely match perfectly. CRT's are a
 If your CRT is not reading as high as it should, there are many factors that can lead to this. Convergence, geometry, and focus being the biggest factors. MAKE SURE to set IRE to 75 and filter to analog. This will be made default in future builds.
 
 ## I've included a couple of test images here for your viewing pleasure:
-One is a trisync Makvision arcade monitor(traditional shadow mask) testing at ~500tvl, one is a professional Panasonic medical monitor(dot mask) testing at ~850tvl (you may have to zoom in for this one)
+One is a trisync Makvision arcade monitor(traditional shadow mask) testing at ~450-500tvl, one is a professional Panasonic medical monitor(dot mask) testing at ~850tvl (you may have to zoom in for this one)
 
 <img width="3024" height="4032" alt="500tvl LOWER EDIT" src="https://github.com/user-attachments/assets/f184ba7b-29bb-48f6-9d9e-653ceed8cc98" />
 <img width="3024" height="4032" alt="850tvl upper EDIT" src="https://github.com/user-attachments/assets/4cfea7f8-a66a-4921-806e-9f7ea619f4e5" />
