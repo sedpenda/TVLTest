@@ -35,8 +35,9 @@ Every pattern in the core is derived directly from the 2,160.0-clock picture hei
 • Multi (7-Band Reference): Pure synchronous integer clock dividers (2160 ÷ N clocks/bar for N = 9, 6, 5, 4, 3, 2 yielding exact 240, 360, 432, 540, 720, and 1080 TVL square waves, plus an 18-clock 5-bar anti-aliased sequence for exact 600 TVL).
 
 *Created by HermesTwiceGreat.*
-<img width="960" height="720" alt="eia_preview" src="https://github.com/user-attachments/assets/e7b0efd6-b112-4cdd-9c39-d3b7c8eb7faa" />
+
 <img width="960" height="720" alt="guide_preview" src="https://github.com/user-attachments/assets/8fa28565-0168-4bb0-bfe0-819e3e3e728b" />
+<img width="960" height="720" alt="eia_preview" src="https://github.com/user-attachments/assets/e7b0efd6-b112-4cdd-9c39-d3b7c8eb7faa" />
 
 ## Pro tips:
 If you are having trouble making a good reading, lower contrast as low as you can and take a picture with manual focus at 1/60 shutter speed. I find this to be helpful.
