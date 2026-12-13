@@ -48,5 +48,6 @@ If your CRT is not reading as high as it should, there are many factors that can
 ## I've included a couple of test images here for your viewing pleasure:
 One is a trisync Makvision arcade monitor(traditional shadow mask) testing at ~450-500tvl, one is a professional Panasonic medical monitor(dot mask) testing at ~850tvl (you may have to zoom in for this one). Camera focus is not great due to a cracked lens. Hopefully some folks in the community will send me crispy pictures of their monitors to show a few off here.
 
-<img width="3024" height="4032" alt="500tvl LOWER EDIT" src="https://github.com/user-attachments/assets/f184ba7b-29bb-48f6-9d9e-653ceed8cc98" />
-<img width="3024" height="4032" alt="850tvl upper EDIT" src="https://github.com/user-attachments/assets/4cfea7f8-a66a-4921-806e-9f7ea619f4e5" />
+
+<img width="3024" height="4032" alt="450tvl upper" src="https://github.com/user-attachments/assets/a7d7da4a-95a9-4252-8b2e-6516210120b9" />
+<img width="3024" height="4032" alt="850tvl upper" src="https://github.com/user-attachments/assets/8c014efd-5ae8-48c7-9a59-34f0b5b959bd" />
