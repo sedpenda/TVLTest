@@ -139,6 +139,15 @@ wire [7:0] help_y = v_cnt[8:1];
 (* ram_init_file = "eia_chart.mif" *)   reg [3:0] eia_rom   [0:691199];
 reg [19:0] rom_addr;
 reg  [3:0] eia_val;
+
+(* ram_init_file = "wedge_rom.mif" *)   reg [3:0] wedge_rom [0:12863];
+reg [13:0] wedge_addr;
+reg  [3:0] wedge_val;
+reg  [3:0] wedge_val_d1;
+wire [7:0] wedge_wy  = v_cnt - 9'd120;
+wire [11:0] wedge_dx = (h_cnt >= 12'd1440) ? (h_cnt - 12'd1440) : (12'd1439 - h_cnt);
+wire in_wedge_box    = (v_cnt >= 9'd120) && (v_cnt <= 9'd320) && (wedge_dx < 12'd56);
+reg in_wedge_d1, in_wedge_d2;
 (* ram_init_file = "help_screen.mif" *) reg       help_rom  [0:76799];
 reg [16:0] help_addr;
 reg        help_bit;
@@ -147,7 +156,9 @@ reg  [2:0] sweep_row_val;
 wire [10:0] zone_x = h_cnt[11:1];
 always @(posedge clk) begin
 rom_addr      <= ({12'd0, eia_y} << 11) + ({12'd0, eia_y} << 9) + ({12'd0, eia_y} << 8) + ({12'd0, eia_y} << 6) + {8'd0, h_cnt};
-eia_val       <= eia_rom[rom_addr];
+    eia_val       <= eia_rom[rom_addr];
+    wedge_addr    <= ({6'd0, wedge_wy} << 6) + {8'd0, wedge_dx[5:0]};
+    wedge_val     <= wedge_rom[wedge_addr];
 help_addr     <= ({9'd0, help_y} << 8) + ({9'd0, help_y} << 6) + {8'd0, help_x};
 help_bit      <= help_rom[help_addr];
 sweep_row_val <= sweep_rom[zone_x];
@@ -370,64 +381,89 @@ wire        in_badge_ch = (h_cnt >= badge_txt_x) && (h_cnt < 12'd2823) && (v_cnt
 wire [34:0] badge_glyph = get_alpha5(badge_ch);
 wire [5:0]  badge_bpos  = 6'd34 - (({3'd0, badge_row} << 2) + {3'd0, badge_row} + {3'd0, badge_col});
 wire        badge_px    = in_badge_ch && badge_glyph[badge_bpos];
-// Hardware Right-Side-Up EIA Wedge Numbers (Top & Bottom Halves, 480p - Non-Overlapping 10-Scanline Windows)
+// Single Centered EIA Wedge Numbers & Ticks (200-1200 TVL, 800 TVL dead center at v_cnt=240)
 reg [3:0]  eia_lbl_idx;
 reg        eia_lbl_right;
 reg [11:0] eia_lbl_x0;
-reg [9:0]  eia_lbl_yc;
+reg [8:0]  eia_lbl_yc;
 always @(*) begin
-eia_lbl_idx   = 4'd15;
-eia_lbl_right = 1'b0;
-eia_lbl_x0    = 12'd0;
-eia_lbl_yc    = 10'd0;
-case (eia_y)
-8'd24,8'd25,8'd26,8'd27,8'd28,8'd29,8'd30,8'd31,8'd32,8'd33:         begin eia_lbl_idx=4'd0;  eia_lbl_yc=(v_cnt<10'd240)?10'd28:10'd451;  eia_lbl_x0=12'd1250; end
-8'd44,8'd45,8'd46,8'd47,8'd48,8'd49,8'd50,8'd51,8'd52,8'd53:         begin eia_lbl_idx=4'd1;  eia_lbl_yc=(v_cnt<10'd240)?10'd48:10'd431;  eia_lbl_x0=12'd1266; end
-8'd64,8'd65,8'd66,8'd67,8'd68,8'd69,8'd70,8'd71,8'd72,8'd73:         begin eia_lbl_idx=4'd2;  eia_lbl_yc=(v_cnt<10'd240)?10'd68:10'd411;  eia_lbl_x0=12'd1274; end
-8'd84,8'd85,8'd86,8'd87,8'd88,8'd89,8'd90,8'd91,8'd92,8'd93:         begin eia_lbl_idx=4'd3;  eia_lbl_yc=(v_cnt<10'd240)?10'd88:10'd391;  eia_lbl_x0=12'd1279; end
-8'd104,8'd105,8'd106,8'd107,8'd108,8'd109,8'd110,8'd111,8'd112,8'd113: begin eia_lbl_idx=4'd4;  eia_lbl_yc=(v_cnt<10'd240)?10'd108:10'd371; eia_lbl_x0=12'd1282; end
-8'd124,8'd125,8'd126,8'd127,8'd128,8'd129,8'd130,8'd131,8'd132,8'd133: begin eia_lbl_idx=4'd5;  eia_lbl_yc=(v_cnt<10'd240)?10'd128:10'd351; eia_lbl_x0=12'd1284; end
-8'd144,8'd145,8'd146,8'd147,8'd148,8'd149,8'd150,8'd151,8'd152,8'd153: begin eia_lbl_idx=4'd6;  eia_lbl_yc=(v_cnt<10'd240)?10'd148:10'd331; eia_lbl_x0=12'd1286; end
-8'd164,8'd165,8'd166,8'd167,8'd168,8'd169,8'd170,8'd171,8'd172,8'd173: begin eia_lbl_idx=4'd7;  eia_lbl_yc=(v_cnt<10'd240)?10'd168:10'd311; eia_lbl_x0=12'd1287; end
-8'd184,8'd185,8'd186,8'd187,8'd188,8'd189,8'd190,8'd191,8'd192,8'd193: begin eia_lbl_idx=4'd8;  eia_lbl_yc=(v_cnt<10'd240)?10'd188:10'd291; eia_lbl_x0=12'd1265; end
-8'd204,8'd205,8'd206,8'd207,8'd208,8'd209,8'd210,8'd211,8'd212,8'd213: begin eia_lbl_idx=4'd9;  eia_lbl_yc=(v_cnt<10'd240)?10'd208:10'd271; eia_lbl_x0=12'd1266; end
-8'd224,8'd225,8'd226,8'd227,8'd228,8'd229,8'd230,8'd231,8'd232,8'd233: begin eia_lbl_idx=4'd10; eia_lbl_yc=(v_cnt<10'd240)?10'd228:10'd251; eia_lbl_x0=12'd1267; end
-8'd34,8'd35,8'd36,8'd37,8'd38,8'd39,8'd40,8'd41,8'd42,8'd43:         begin eia_lbl_idx=4'd0;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd38:10'd441;  eia_lbl_x0=12'd1524; end
-8'd54,8'd55,8'd56,8'd57,8'd58,8'd59,8'd60,8'd61,8'd62,8'd63:         begin eia_lbl_idx=4'd1;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd58:10'd421;  eia_lbl_x0=12'd1513; end
-8'd74,8'd75,8'd76,8'd77,8'd78,8'd79,8'd80,8'd81,8'd82,8'd83:         begin eia_lbl_idx=4'd2;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd78:10'd401;  eia_lbl_x0=12'd1507; end
-8'd94,8'd95,8'd96,8'd97,8'd98,8'd99,8'd100,8'd101,8'd102,8'd103:     begin eia_lbl_idx=4'd3;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd98:10'd381;  eia_lbl_x0=12'd1503; end
-8'd114,8'd115,8'd116,8'd117,8'd118,8'd119,8'd120,8'd121,8'd122,8'd123: begin eia_lbl_idx=4'd4;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd118:10'd361; eia_lbl_x0=12'd1500; end
-8'd134,8'd135,8'd136,8'd137,8'd138,8'd139,8'd140,8'd141,8'd142,8'd143: begin eia_lbl_idx=4'd5;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd138:10'd341; eia_lbl_x0=12'd1498; end
-8'd154,8'd155,8'd156,8'd157,8'd158,8'd159,8'd160,8'd161,8'd162,8'd163: begin eia_lbl_idx=4'd6;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd158:10'd321; eia_lbl_x0=12'd1496; end
-8'd174,8'd175,8'd176,8'd177,8'd178,8'd179,8'd180,8'd181,8'd182,8'd183: begin eia_lbl_idx=4'd7;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd178:10'd301; eia_lbl_x0=12'd1495; end
-8'd194,8'd195,8'd196,8'd197,8'd198,8'd199,8'd200,8'd201,8'd202,8'd203: begin eia_lbl_idx=4'd8;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd198:10'd281; eia_lbl_x0=12'd1494; end
-8'd214,8'd215,8'd216,8'd217,8'd218,8'd219,8'd220,8'd221,8'd222,8'd223: begin eia_lbl_idx=4'd9;  eia_lbl_right=1'b1; eia_lbl_yc=(v_cnt<10'd240)?10'd218:10'd261; eia_lbl_x0=12'd1493; end
-default: begin eia_lbl_idx=4'd15; end
-endcase
+    eia_lbl_idx   = 4'd15;
+    eia_lbl_right = 1'b0;
+    eia_lbl_x0    = 12'd0;
+    eia_lbl_yc    = 9'd0;
+    case (v_cnt)
+        9'd116,9'd117,9'd118,9'd119,9'd120,9'd121,9'd122,9'd123,9'd124,9'd125: begin eia_lbl_idx=4'd0;  eia_lbl_yc=9'd120; eia_lbl_x0=12'd1250; end
+        9'd136,9'd137,9'd138,9'd139,9'd140,9'd141,9'd142,9'd143,9'd144,9'd145: begin eia_lbl_idx=4'd1;  eia_lbl_yc=9'd140; eia_lbl_x0=12'd1266; end
+        9'd156,9'd157,9'd158,9'd159,9'd160,9'd161,9'd162,9'd163,9'd164,9'd165: begin eia_lbl_idx=4'd2;  eia_lbl_yc=9'd160; eia_lbl_x0=12'd1274; end
+        9'd176,9'd177,9'd178,9'd179,9'd180,9'd181,9'd182,9'd183,9'd184,9'd185: begin eia_lbl_idx=4'd3;  eia_lbl_yc=9'd180; eia_lbl_x0=12'd1279; end
+        9'd196,9'd197,9'd198,9'd199,9'd200,9'd201,9'd202,9'd203,9'd204,9'd205: begin eia_lbl_idx=4'd4;  eia_lbl_yc=9'd200; eia_lbl_x0=12'd1282; end
+        9'd216,9'd217,9'd218,9'd219,9'd220,9'd221,9'd222,9'd223,9'd224,9'd225: begin eia_lbl_idx=4'd5;  eia_lbl_yc=9'd220; eia_lbl_x0=12'd1284; end
+        9'd236,9'd237,9'd238,9'd239,9'd240,9'd241,9'd242,9'd243,9'd244,9'd245: begin eia_lbl_idx=4'd6;  eia_lbl_yc=9'd240; eia_lbl_x0=12'd1286; end
+        9'd256,9'd257,9'd258,9'd259,9'd260,9'd261,9'd262,9'd263,9'd264,9'd265: begin eia_lbl_idx=4'd7;  eia_lbl_yc=9'd260; eia_lbl_x0=12'd1287; end
+        9'd276,9'd277,9'd278,9'd279,9'd280,9'd281,9'd282,9'd283,9'd284,9'd285: begin eia_lbl_idx=4'd8;  eia_lbl_yc=9'd280; eia_lbl_x0=12'd1265; end
+        9'd296,9'd297,9'd298,9'd299,9'd300,9'd301,9'd302,9'd303,9'd304,9'd305: begin eia_lbl_idx=4'd9;  eia_lbl_yc=9'd300; eia_lbl_x0=12'd1266; end
+        9'd316,9'd317,9'd318,9'd319,9'd320,9'd321,9'd322,9'd323,9'd324,9'd325: begin eia_lbl_idx=4'd10; eia_lbl_yc=9'd320; eia_lbl_x0=12'd1267; end
+        9'd126,9'd127,9'd128,9'd129,9'd130,9'd131,9'd132,9'd133,9'd134,9'd135: begin eia_lbl_idx=4'd0;  eia_lbl_right=1'b1; eia_lbl_yc=9'd130; eia_lbl_x0=12'd1524; end
+        9'd146,9'd147,9'd148,9'd149,9'd150,9'd151,9'd152,9'd153,9'd154,9'd155: begin eia_lbl_idx=4'd1;  eia_lbl_right=1'b1; eia_lbl_yc=9'd150; eia_lbl_x0=12'd1513; end
+        9'd166,9'd167,9'd168,9'd169,9'd170,9'd171,9'd172,9'd173,9'd174,9'd175: begin eia_lbl_idx=4'd2;  eia_lbl_right=1'b1; eia_lbl_yc=9'd170; eia_lbl_x0=12'd1507; end
+        9'd186,9'd187,9'd188,9'd189,9'd190,9'd191,9'd192,9'd193,9'd194,9'd195: begin eia_lbl_idx=4'd3;  eia_lbl_right=1'b1; eia_lbl_yc=9'd190; eia_lbl_x0=12'd1503; end
+        9'd206,9'd207,9'd208,9'd209,9'd210,9'd211,9'd212,9'd213,9'd214,9'd215: begin eia_lbl_idx=4'd4;  eia_lbl_right=1'b1; eia_lbl_yc=9'd210; eia_lbl_x0=12'd1500; end
+        9'd226,9'd227,9'd228,9'd229,9'd230,9'd231,9'd232,9'd233,9'd234,9'd235: begin eia_lbl_idx=4'd5;  eia_lbl_right=1'b1; eia_lbl_yc=9'd230; eia_lbl_x0=12'd1498; end
+        9'd246,9'd247,9'd248,9'd249,9'd250,9'd251,9'd252,9'd253,9'd254,9'd255: begin eia_lbl_idx=4'd6;  eia_lbl_right=1'b1; eia_lbl_yc=9'd250; eia_lbl_x0=12'd1496; end
+        9'd266,9'd267,9'd268,9'd269,9'd270,9'd271,9'd272,9'd273,9'd274,9'd275: begin eia_lbl_idx=4'd7;  eia_lbl_right=1'b1; eia_lbl_yc=9'd270; eia_lbl_x0=12'd1495; end
+        9'd286,9'd287,9'd288,9'd289,9'd290,9'd291,9'd292,9'd293,9'd294,9'd295: begin eia_lbl_idx=4'd8;  eia_lbl_right=1'b1; eia_lbl_yc=9'd290; eia_lbl_x0=12'd1494; end
+        9'd306,9'd307,9'd308,9'd309,9'd310,9'd311,9'd312,9'd313,9'd314,9'd315: begin eia_lbl_idx=4'd9;  eia_lbl_right=1'b1; eia_lbl_yc=9'd310; eia_lbl_x0=12'd1493; end
+        default: begin eia_lbl_idx=4'd15; end
+    endcase
 end
+
 reg [15:0] eia_lbl_digits;
 always @(*) begin
-if (!eia_lbl_right) begin
-case (eia_lbl_idx)
-4'd0: eia_lbl_digits={4'd2,4'd0,4'd0,4'd15}; 4'd1: eia_lbl_digits={4'd3,4'd0,4'd0,4'd15};
-4'd2: eia_lbl_digits={4'd4,4'd0,4'd0,4'd15}; 4'd3: eia_lbl_digits={4'd5,4'd0,4'd0,4'd15};
-4'd4: eia_lbl_digits={4'd6,4'd0,4'd0,4'd15}; 4'd5: eia_lbl_digits={4'd7,4'd0,4'd0,4'd15};
-4'd6: eia_lbl_digits={4'd8,4'd0,4'd0,4'd15}; 4'd7: eia_lbl_digits={4'd9,4'd0,4'd0,4'd15};
-4'd8: eia_lbl_digits={4'd1,4'd0,4'd0,4'd0};  4'd9: eia_lbl_digits={4'd1,4'd1,4'd0,4'd0};
-default: eia_lbl_digits={4'd1,4'd2,4'd0,4'd0};
-endcase
-end else begin
-case (eia_lbl_idx)
-4'd0: eia_lbl_digits={4'd2,4'd5,4'd0,4'd15}; 4'd1: eia_lbl_digits={4'd3,4'd5,4'd0,4'd15};
-4'd2: eia_lbl_digits={4'd4,4'd5,4'd0,4'd15}; 4'd3: eia_lbl_digits={4'd5,4'd5,4'd0,4'd15};
-4'd4: eia_lbl_digits={4'd6,4'd5,4'd0,4'd15}; 4'd5: eia_lbl_digits={4'd7,4'd5,4'd0,4'd15};
-4'd6: eia_lbl_digits={4'd8,4'd5,4'd0,4'd15}; 4'd7: eia_lbl_digits={4'd9,4'd5,4'd0,4'd15};
-4'd8: eia_lbl_digits={4'd1,4'd0,4'd5,4'd0};  default: eia_lbl_digits={4'd1,4'd1,4'd5,4'd0};
-endcase
+    if (!eia_lbl_right) begin
+        case (eia_lbl_idx)
+            4'd0: eia_lbl_digits={4'd2,4'd0,4'd0,4'd15}; 4'd1: eia_lbl_digits={4'd3,4'd0,4'd0,4'd15};
+            4'd2: eia_lbl_digits={4'd4,4'd0,4'd0,4'd15}; 4'd3: eia_lbl_digits={4'd5,4'd0,4'd0,4'd15};
+            4'd4: eia_lbl_digits={4'd6,4'd0,4'd0,4'd15}; 4'd5: eia_lbl_digits={4'd7,4'd0,4'd0,4'd15};
+            4'd6: eia_lbl_digits={4'd8,4'd0,4'd0,4'd15}; 4'd7: eia_lbl_digits={4'd9,4'd0,4'd0,4'd15};
+            4'd8: eia_lbl_digits={4'd1,4'd0,4'd0,4'd0};  4'd9: eia_lbl_digits={4'd1,4'd1,4'd0,4'd0};
+            default: eia_lbl_digits={4'd1,4'd2,4'd0,4'd0};
+        endcase
+    end else begin
+        case (eia_lbl_idx)
+            4'd0: eia_lbl_digits={4'd2,4'd5,4'd0,4'd15}; 4'd1: eia_lbl_digits={4'd3,4'd5,4'd0,4'd15};
+            4'd2: eia_lbl_digits={4'd4,4'd5,4'd0,4'd15}; 4'd3: eia_lbl_digits={4'd5,4'd5,4'd0,4'd15};
+            4'd4: eia_lbl_digits={4'd6,4'd5,4'd0,4'd15}; 4'd5: eia_lbl_digits={4'd7,4'd5,4'd0,4'd15};
+            4'd6: eia_lbl_digits={4'd8,4'd5,4'd0,4'd15}; 4'd7: eia_lbl_digits={4'd9,4'd5,4'd0,4'd15};
+            4'd8: eia_lbl_digits={4'd1,4'd0,4'd5,4'd0};  default: eia_lbl_digits={4'd1,4'd1,4'd5,4'd0};
+        endcase
+    end
 end
+
+reg [11:0] eia_tick_x;
+always @(*) begin
+    if (!eia_lbl_right) begin
+        case (eia_lbl_idx)
+            4'd0: eia_tick_x = 12'd1346; 4'd1: eia_tick_x = 12'd1363; 4'd2: eia_tick_x = 12'd1371;
+            4'd3: eia_tick_x = 12'd1376; 4'd4: eia_tick_x = 12'd1379; 4'd5: eia_tick_x = 12'd1381;
+            4'd6: eia_tick_x = 12'd1383; 4'd7: eia_tick_x = 12'd1384; 4'd8: eia_tick_x = 12'd1385;
+            4'd9: eia_tick_x = 12'd1386; default: eia_tick_x = 12'd1387;
+        endcase
+    end else begin
+        case (eia_lbl_idx)
+            4'd0: eia_tick_x = 12'd1491; 4'd1: eia_tick_x = 12'd1480; 4'd2: eia_tick_x = 12'd1474;
+            4'd3: eia_tick_x = 12'd1470; 4'd4: eia_tick_x = 12'd1467; 4'd5: eia_tick_x = 12'd1465;
+            4'd6: eia_tick_x = 12'd1463; 4'd7: eia_tick_x = 12'd1462; 4'd8: eia_tick_x = 12'd1461;
+            default: eia_tick_x = 12'd1460;
+        endcase
+    end
 end
+wire [11:0] eia_tick_w  = (!eia_lbl_right) ? 12'd33 : 12'd24;
+wire        eia_tick_px = (pattern_sel == 4'd1) && (eia_lbl_idx != 4'd15) &&
+                          ((v_cnt == eia_lbl_yc) || (v_cnt == eia_lbl_yc + 9'd1)) &&
+                          (h_cnt >= eia_tick_x) && (h_cnt < eia_tick_x + eia_tick_w);
+
 wire [11:0] eia_lx    = h_cnt - eia_lbl_x0;
-wire [9:0]  eia_ly    = v_cnt - (eia_lbl_yc - 10'd4);
+wire [8:0]  eia_ly    = v_cnt - (eia_lbl_yc - 9'd4);
 wire [1:0]  eia_lcidx = (eia_lx < 12'd23) ? 2'd0 : (eia_lx < 12'd46) ? 2'd1 : (eia_lx < 12'd69) ? 2'd2 : 2'd3;
 wire [4:0]  eia_lcx   = (eia_lcidx==2'd0)?eia_lx[4:0]:(eia_lcidx==2'd1)?(eia_lx-12'd23):(eia_lcidx==2'd2)?(eia_lx-12'd46):(eia_lx-12'd69);
 wire [1:0]  eia_lccol = (eia_lcx < 5'd6) ? 2'd0 : (eia_lcx < 5'd12) ? 2'd1 : 2'd2;
@@ -435,7 +471,8 @@ wire [2:0]  eia_lrow  = eia_ly[3:1];
 wire [3:0]  eia_ldig  = (eia_lcidx==2'd0)?eia_lbl_digits[15:12]:(eia_lcidx==2'd1)?eia_lbl_digits[11:8]:(eia_lcidx==2'd2)?eia_lbl_digits[7:4]:eia_lbl_digits[3:0];
 wire [14:0] eia_lgly  = get_glyph(eia_ldig);
 wire [3:0]  eia_lbpos = 4'd14 - (({1'b0, eia_lrow} << 1) + {1'b0, eia_lrow} + {2'b0, eia_lccol});
-wire        eia_lbl_px = (pattern_sel == 4'd1) && (eia_lbl_idx != 4'd15) && (h_cnt >= eia_lbl_x0) && (eia_lx < 12'd87) && (eia_lcx < 5'd18) && (v_cnt >= eia_lbl_yc - 10'd4) && (eia_ly < 10'd10) && eia_lgly[eia_lbpos];
+wire        eia_lbl_px = (pattern_sel == 4'd1) && (eia_lbl_idx != 4'd15) && (h_cnt >= eia_lbl_x0) && (eia_lx < 12'd87) && (eia_lcx < 5'd18) && (v_cnt >= eia_lbl_yc - 9'd4) && (eia_ly < 9'd10) && eia_lgly[eia_lbpos];
+
 // Pipeline Alignment
 reg [3:0] math_gray4_d1, math_gray4_d2;
 reg [3:0] eia_val_d1;
@@ -455,7 +492,10 @@ always @(posedge clk) begin
 math_gray4_d1 <= sweep_gray4;
 math_gray4_d2 <= math_gray4_d1;
 eia_val_d1    <= eia_val;
-eia_lbl_d1    <= eia_lbl_px;
+    wedge_val_d1  <= wedge_val;
+    in_wedge_d1   <= in_wedge_box;
+    in_wedge_d2   <= in_wedge_d1;
+    eia_lbl_d1    <= (eia_lbl_px || eia_tick_px);
 sweep_row_d1  <= sweep_row_val;
 h_ruler_d1    <= h_ruler_px;
 in_sweep_d1   <= in_sweep_band;
@@ -470,7 +510,7 @@ vsync_d1      <= vsync_raw; vsync_d2    <= vsync_d1;    vsync_d3    <= vsync_d2;
 end
 wire [7:0] hsweep_100 = h_ruler_d1 ? 8'd255 : (in_sweep_d1 ? {sweep_row_d1, sweep_row_d1, sweep_row_d1[2:1]} : 8'd0);
 wire [7:0] other_100  = (pattern_sel == 4'd0) ? (help_bit_d1 ? 8'd255 : 8'd0) :
-(pattern_sel == 4'd1) ? (eia_lbl_d1 ? 8'd255 : {eia_val_d1, eia_val_d1}) :
+(pattern_sel == 4'd1) ? (eia_lbl_d1 ? 8'd255 : (in_wedge_d2 ? {wedge_val_d1, wedge_val_d1} : {eia_val_d1, eia_val_d1})) :
 {math_gray4_d2, math_gray4_d2};
 wire [7:0] base_100   = (pattern_sel == 4'd2) ? hsweep_100 : other_100;
 wire [7:0] luma_100   = in_badge_d2 ? (badge_px_d2 ? 8'd255 : 8'd0) : base_100;

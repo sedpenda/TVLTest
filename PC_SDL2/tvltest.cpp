@@ -111,6 +111,57 @@ static void draw_num_left_aligned(uint8_t* luma, int x_left, int yc, int sx, int
     }
 }
 
+static uint64_t get_toast_glyph(char ch) {
+    switch (ch) {
+        case '0': return 0b01110100111010110101110011000101110ULL;
+        case '1': return 0b00100011000010000100001000010001110ULL;
+        case '5': return 0b11111100001111000001000011000101110ULL;
+        case '7': return 0b11111000010001000100010000100001000ULL;
+        case 'A': return 0b01110100011000111111100011000110001ULL;
+        case 'E': return 0b11111100001000011110100001000011111ULL;
+        case 'F': return 0b11111100001000011110100001000010000ULL;
+        case 'G': return 0b01110100011000010111100011000101111ULL;
+        case 'H': return 0b10001100011000111111100011000110001ULL;
+        case 'I': return 0b11111001000010000100001000010011111ULL;
+        case 'N': return 0b10001110011010110011100011000110001ULL;
+        case 'O': return 0b01110100011000110001100011000101110ULL;
+        case 'P': return 0b11110100011000111110100001000010000ULL;
+        case 'R': return 0b11110100011000111110101001001010001ULL;
+        case 'S': return 0b01111100001000001110000010000111110ULL;
+        case 'T': return 0b11111001000010000100001000010000100ULL;
+        default:  return 0ULL;
+    }
+}
+
+static void draw_toast(uint8_t* luma, uint8_t* badge_mask, const char* msg) {
+    int len = 0;
+    while (msg[len] != '\0') len++;
+    int min_x = 45, max_x = min_x + len * 42 + 12, y_top = 216, y_bot = 235;
+    for (int y = y_top; y <= y_bot; y++) {
+        for (int x = min_x; x < max_x; x++) {
+            luma[y * W + x] = 0;
+            badge_mask[y * W + x] = 1;
+        }
+    }
+    int tx = min_x + 12;
+    for (int i = 0; i < len; i++) {
+        uint64_t g = get_toast_glyph(msg[i]);
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 5; c++) {
+                if ((g >> (34 - (r * 5 + c))) & 1ULL) {
+                    for (int dy = 0; dy < 2; dy++) {
+                        for (int dx = 0; dx < 6; dx++) {
+                            int px = tx + i * 42 + c * 6 + dx;
+                            int py = y_top + 3 + r * 2 + dy;
+                            if (px < max_x - 6 && py <= y_bot - 3) luma[py * W + px] = 255;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 static void draw_badge(uint8_t* luma, uint8_t* badge_mask, int pat) {
     if (pat == 0) return;
     const uint8_t eia_str[]   = {3, 5, 1, 0, 2, 4, 1, 11, 13};
@@ -160,7 +211,7 @@ int main(int argc, char** argv) {
         SDL_free(sdl_base);
     }
 
-    auto eia_rom   = load_mif(base_dir + "eia_chart.mif", W * 120);
+    auto eia_rom   = load_mif(base_dir + "eia_chart.mif", W * H);
     auto help_rom  = load_mif(base_dir + "help_screen.mif", 320 * 240);
     auto sweep_rom = load_mif(base_dir + "sweep_row.mif", 1440);
 
@@ -201,6 +252,8 @@ int main(int argc, char** argv) {
     bool ire_75 = true;
     bool soft_edge = true;
     bool green_only = false;
+    uint32_t toast_until = 0;
+    int toast_type = 0;
     bool dirty = true;
     bool running = true;
     SDL_Event e;
@@ -214,13 +267,14 @@ int main(int argc, char** argv) {
                     case SDLK_q:     running = false; break;
                     case SDLK_RIGHT: pat = (pat + 1) & 3; dirty = true; break;
                     case SDLK_LEFT:  pat = (pat + 3) & 3; dirty = true; break;
-                    case SDLK_c:     ire_75 = !ire_75; dirty = true; break;
-                    case SDLK_f:     soft_edge = !soft_edge; dirty = true; break;
-                    case SDLK_g:     green_only = !green_only; dirty = true; break;
+                    case SDLK_c:     ire_75 = !ire_75; toast_type = 1; toast_until = SDL_GetTicks() + 1000; dirty = true; break;
+                    case SDLK_f:     soft_edge = !soft_edge; toast_type = 2; toast_until = SDL_GetTicks() + 1000; dirty = true; break;
+                    case SDLK_g:     green_only = !green_only; toast_type = 3; toast_until = SDL_GetTicks() + 1000; dirty = true; break;
                 }
             }
         }
 
+        if (toast_type != 0 && SDL_GetTicks() >= toast_until) { toast_type = 0; dirty = true; }
         if (dirty) {
             std::fill(base_luma.begin(), base_luma.end(), 0);
             std::fill(badge_mask.begin(), badge_mask.end(), 0);
@@ -234,24 +288,20 @@ int main(int argc, char** argv) {
                 }
             } else if (pat == 1) {
                 for (int y = 0; y < H; y++) {
-                    int ey = (y < 120) ? y : (239 - y);
                     for (int x = 0; x < W; x++) {
-                        uint8_t v = eia_rom[ey * W + x] & 0xF;
+                        uint8_t v = eia_rom[y * W + x] & 0xF;
                         base_luma[y * W + x] = (v << 4) | v;
                     }
                 }
                 for (int tvl = 200; tvl <= 1200; tvl += 50) {
-                    int yt = 14 + (tvl - 200) / 10;
-                    int yb = 239 - yt;
+                    int yt = 60 + (tvl - 200) / 10;
                     int hs = static_cast<int>(4.5 * (2160.0 / tvl) + 0.5);
                     if (tvl % 100 == 0) {
                         int xr = W / 2 - hs - 54;
                         draw_num_right_aligned(base_luma.data(), xr, yt, 6, 1, tvl, 255);
-                        draw_num_right_aligned(base_luma.data(), xr, yb, 6, 1, tvl, 255);
                     } else {
                         int xl = W / 2 + hs + 45;
                         draw_num_left_aligned(base_luma.data(), xl, yt, 6, 1, tvl, 255);
-                        draw_num_left_aligned(base_luma.data(), xl, yb, 6, 1, tvl, 255);
                     }
                 }
             } else if (pat == 2) {
@@ -313,6 +363,12 @@ draw_num_right_aligned(base_luma.data(), 240, y0 + 16, 12, 3, tvls[b], 255);
 }
 }
 draw_badge(base_luma.data(), badge_mask.data(), pat);
+        if (toast_type != 0) {
+            const char* tmsg = (toast_type == 1) ? (ire_75 ? "75 IRE" : "100 IRE") :
+                               (toast_type == 2) ? (soft_edge ? "SOFT" : "SHARP") :
+                                                   (green_only ? "GREEN ON" : "GREEN OFF");
+            draw_toast(base_luma.data(), badge_mask.data(), tmsg);
+        }
 for (int y = 0; y < H; y++) {
 for (int x = 0; x < W; x++) {
 uint8_t l_prev = (x > 0) ? base_luma[y * W + (x - 1)] : 0;
