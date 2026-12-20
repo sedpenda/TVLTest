@@ -339,7 +339,7 @@ base_luma[(199 + d) * W + qx + dx] = 255;
 }
 } else {
 const int tvls[7]   = {240, 360, 432, 540, 600, 720, 1080};
-const int half_w[7] = {9, 6, 5, 4, 0, 3, 1};
+const int half_w[7] = {9, 6, 5, 4, 0, 3, 2};
 const uint8_t pat600[18] = {15,15,15,9,0,0,0,12,15,15,12,0,0,0,9,15,15,0};
 for (int b = 0; b < 7; b++) {
 int y0 = b * 34;
