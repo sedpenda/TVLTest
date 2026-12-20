@@ -8,7 +8,7 @@
 #include <vector>
 
 static const int W = 2880;
-static const int H = 240;
+static const int H = 480;
 
 static std::vector<uint8_t> load_mif(const std::string& path, size_t count) {
     std::vector<uint8_t> data(count, 0);
@@ -333,16 +333,16 @@ for (int dx = 0; dx < 4; dx++) {
 for (int y = 44; y <= 80; y++) base_luma[y * W + tx + dx] = 255;
 for (int y = 398; y <= 434; y++) base_luma[y * W + tx + dx] = 255;
 }
-draw_num_left_aligned(base_luma.data(), tx - 38, 14, 6, 1, tvl, 255);
-draw_num_left_aligned(base_luma.data(), tx - 38, 225, 6, 1, tvl, 255);
+draw_num_left_aligned(base_luma.data(), tx - 38, 28, 6, 2, tvl, 255);
+draw_num_left_aligned(base_luma.data(), tx - 38, 450, 6, 2, tvl, 255);
 if (idx < 8) {
 for (int q = 1; q <= 3; q++) {
 int qx = tx + (q * 315) / 4;
-int h_tick = (q == 2) ? 13 : 7;
+int h_tick = (q == 2) ? 26 : 14;
 for (int dx = 0; dx < 2; dx++) {
 for (int d = 0; d < h_tick; d++) {
-base_luma[(40 - d) * W + qx + dx] = 255;
-base_luma[(199 + d) * W + qx + dx] = 255;
+base_luma[(80 - d) * W + qx + dx] = 255;
+base_luma[(398 + d) * W + qx + dx] = 255;
 }
 }
 }
@@ -353,10 +353,10 @@ const int tvls[7]   = {240, 360, 432, 540, 600, 720, 1080};
 const int half_w[7] = {9, 6, 5, 4, 0, 3, 1};
 const uint8_t pat600[18] = {15,15,15,9,0,0,0,12,15,15,12,0,0,0,9,15,15,0};
 for (int b = 0; b < 7; b++) {
-int y0 = b * 34;
-for (int yl = 0; yl < 34 && (y0 + yl) < H; yl++) {
+int y0 = b * 68;
+for (int yl = 0; yl < 68 && (y0 + yl) < H; yl++) {
 int y = y0 + yl;
-if (yl == 33 && b != 6) continue;
+if (yl >= 66 && b != 6) continue;
 for (int x = 0; x < W; x++) {
 uint8_t g4 = 0;
 if (b == 4) {
